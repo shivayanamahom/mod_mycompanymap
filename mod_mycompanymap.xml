@@ -7,7 +7,7 @@
     <license>GNU General Public License version 2 or later</license>
     <authorEmail>info@hyper-web.ru</authorEmail>
     <authorUrl>https://dmsite.ru/</authorUrl>
-    <version>2.0.5</version>
+    <version>2.1.0</version>
     <description>MOD_MYCOMPANYMAP_XML_DESCRIPTION</description>
 
     <updateservers>
@@ -65,17 +65,76 @@
                 />
 
                 <field
+                    name="marker_size"
+                    type="list"
+                    label="MOD_MYCOMPANYMAP_MARKER_SIZE_LABEL"
+                    description="MOD_MYCOMPANYMAP_MARKER_SIZE_DESC"
+                    default="normal"
+                >
+                    <option value="normal">MOD_MYCOMPANYMAP_MARKER_SIZE_NORMAL</option>
+                    <option value="small">MOD_MYCOMPANYMAP_MARKER_SIZE_SMALL</option>
+                    <option value="micro">MOD_MYCOMPANYMAP_MARKER_SIZE_MICRO</option>
+                    <option value="image">MOD_MYCOMPANYMAP_MARKER_SIZE_IMAGE</option>
+                </field>
+
+                <field
                     name="icon_style"
                     type="list"
                     label="MOD_MYCOMPANYMAP_ICON_STYLE_LABEL"
                     description="MOD_MYCOMPANYMAP_ICON_STYLE_DESC"
                     default="islands#blueIcon"
+                    showon="marker_size!:image"
                 >
                     <option value="islands#blueIcon">MOD_MYCOMPANYMAP_ICON_BLUE</option>
                     <option value="islands#redIcon">MOD_MYCOMPANYMAP_ICON_RED</option>
                     <option value="islands#greenIcon">MOD_MYCOMPANYMAP_ICON_GREEN</option>
                     <option value="islands#violetIcon">MOD_MYCOMPANYMAP_ICON_VIOLET</option>
                     <option value="islands#darkOrangeIcon">MOD_MYCOMPANYMAP_ICON_ORANGE</option>
+                    <option value="custom">MOD_MYCOMPANYMAP_ICON_CUSTOM</option>
+                </field>
+
+                <field
+                    name="icon_custom_color"
+                    type="color"
+                    label="MOD_MYCOMPANYMAP_ICON_CUSTOM_COLOR_LABEL"
+                    description="MOD_MYCOMPANYMAP_ICON_CUSTOM_COLOR_DESC"
+                    default="#4DA6FF"
+                    showon="marker_size!:image[AND]icon_style:custom"
+                />
+
+                <field
+                    name="marker_image"
+                    type="media"
+                    label="MOD_MYCOMPANYMAP_MARKER_IMAGE_LABEL"
+                    description="MOD_MYCOMPANYMAP_MARKER_IMAGE_DESC"
+                    types="images"
+                    preview="true"
+                    showon="marker_size:image"
+                />
+
+                <field
+                    name="marker_image_size"
+                    type="number"
+                    label="MOD_MYCOMPANYMAP_MARKER_IMAGE_SIZE_LABEL"
+                    description="MOD_MYCOMPANYMAP_MARKER_IMAGE_SIZE_DESC"
+                    default="40"
+                    min="16"
+                    max="128"
+                    step="1"
+                    filter="integer"
+                    showon="marker_size:image"
+                />
+
+                <field
+                    name="marker_title_mode"
+                    type="list"
+                    label="MOD_MYCOMPANYMAP_MARKER_TITLE_MODE_LABEL"
+                    description="MOD_MYCOMPANYMAP_MARKER_TITLE_MODE_DESC"
+                    default="always"
+                >
+                    <option value="always">MOD_MYCOMPANYMAP_MARKER_TITLE_ALWAYS</option>
+                    <option value="hover">MOD_MYCOMPANYMAP_MARKER_TITLE_HOVER</option>
+                    <option value="none">MOD_MYCOMPANYMAP_MARKER_TITLE_NONE</option>
                 </field>
 
                 <field
@@ -109,6 +168,29 @@
                 >
                     <option value="1">JYES</option>
                     <option value="0">JNO</option>
+                </field>
+
+                <field name="show_zoom_control" type="radio" layout="joomla.form.field.radio.switcher" label="MOD_MYCOMPANYMAP_SHOW_ZOOM_LABEL" description="MOD_MYCOMPANYMAP_SHOW_ZOOM_DESC" default="1" filter="integer">
+                    <option value="1">JYES</option><option value="0">JNO</option>
+                </field>
+                <field name="enable_drag" type="radio" layout="joomla.form.field.radio.switcher" label="MOD_MYCOMPANYMAP_DRAG_LABEL" default="1" filter="integer">
+                    <option value="1">JYES</option><option value="0">JNO</option>
+                </field>
+                <field name="enable_scroll_zoom" type="radio" layout="joomla.form.field.radio.switcher" label="MOD_MYCOMPANYMAP_SCROLL_ZOOM_LABEL" description="MOD_MYCOMPANYMAP_SCROLL_ZOOM_DESC" default="0" filter="integer">
+                    <option value="1">JYES</option><option value="0">JNO</option>
+                </field>
+                <field name="enable_pinch_zoom" type="radio" layout="joomla.form.field.radio.switcher" label="MOD_MYCOMPANYMAP_PINCH_ZOOM_LABEL" default="1" filter="integer">
+                    <option value="1">JYES</option><option value="0">JNO</option>
+                </field>
+                <field name="auto_open_balloon" type="radio" layout="joomla.form.field.radio.switcher" label="MOD_MYCOMPANYMAP_AUTO_BALLOON_LABEL" description="MOD_MYCOMPANYMAP_AUTO_BALLOON_DESC" default="0" filter="integer">
+                    <option value="1">JYES</option><option value="0">JNO</option>
+                </field>
+                <field name="show_cards" type="radio" layout="joomla.form.field.radio.switcher" label="MOD_MYCOMPANYMAP_SHOW_CARDS_LABEL" description="MOD_MYCOMPANYMAP_SHOW_CARDS_DESC" default="1" filter="integer">
+                    <option value="1">JYES</option><option value="0">JNO</option>
+                </field>
+                <field name="map_theme" type="list" label="MOD_MYCOMPANYMAP_THEME_LABEL" default="light">
+                    <option value="light">MOD_MYCOMPANYMAP_THEME_LIGHT</option>
+                    <option value="dark">MOD_MYCOMPANYMAP_THEME_DARK</option>
                 </field>
             </fieldset>
 
@@ -153,6 +235,13 @@
                             size="15"
                             hint="MOD_MYCOMPANYMAP_FIELD_PHONE_HINT"
                         />
+
+                        <field name="company_category" type="text" label="MOD_MYCOMPANYMAP_FIELD_CATEGORY_LABEL" hint="MOD_MYCOMPANYMAP_FIELD_CATEGORY_HINT" />
+                        <field name="company_rating" type="number" label="MOD_MYCOMPANYMAP_FIELD_RATING_LABEL" description="MOD_MYCOMPANYMAP_FIELD_RATING_DESC" min="0" max="5" step="0.1" />
+                        <field name="company_working_hours" type="text" label="MOD_MYCOMPANYMAP_FIELD_HOURS_LABEL" hint="MOD_MYCOMPANYMAP_FIELD_HOURS_HINT" />
+                        <field name="company_website" type="url" label="MOD_MYCOMPANYMAP_FIELD_WEBSITE_LABEL" filter="url" />
+                        <field name="company_profile_url" type="url" label="MOD_MYCOMPANYMAP_FIELD_PROFILE_LABEL" description="MOD_MYCOMPANYMAP_FIELD_PROFILE_DESC" filter="url" />
+                        <field name="company_directions_url" type="url" label="MOD_MYCOMPANYMAP_FIELD_DIRECTIONS_LABEL" description="MOD_MYCOMPANYMAP_FIELD_DIRECTIONS_DESC" filter="url" />
 
                         <field
                             name="company_city"

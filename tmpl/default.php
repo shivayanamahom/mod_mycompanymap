@@ -40,7 +40,7 @@ $assetVersion = static function (string $relativePath): string {
     $path = JPATH_ROOT . '/media/mod_mycompanymap/' . $relativePath;
     $hash = is_readable($path) ? hash_file('sha256', $path) : false;
 
-    return $hash ? substr($hash, 0, 12) : '2.0.5';
+    return $hash ? substr($hash, 0, 12) : '2.1.0';
 };
 
 // Register and use module CSS
@@ -84,11 +84,12 @@ $wa->addInlineScript(
 $mapContainerId = $scriptOptions['mapId'];
 $cardsContainerId = $scriptOptions['cardsContainerId'];
 $filterId = $scriptOptions['filterId'];
+$showCards = (bool) $scriptOptions['showCards'];
 ?>
 
 <div class="my-company-map-module" id="mod-mycompanymap-<?php echo $moduleId; ?>">
 
-    <?php if (!empty($uniqueCities)) : ?>
+    <?php if ($showCards && !empty($uniqueCities)) : ?>
         <div class="city-filter-container">
             <label for="<?php echo $filterId; ?>"><?php echo Text::_('MOD_MYCOMPANYMAP_FILTER_BY_CITY_LABEL'); ?></label>
             <select id="<?php echo $filterId; ?>">
@@ -103,13 +104,32 @@ $filterId = $scriptOptions['filterId'];
     <?php endif; ?>
 
     <div class="map-container">
-        <div id="<?php echo htmlspecialchars($mapContainerId); ?>"
+        <div id="<?php echo htmlspecialchars($mapContainerId, ENT_QUOTES, 'UTF-8'); ?>"
              style="width: <?php echo htmlspecialchars($params->get('map_width', '100%'), ENT_QUOTES, 'UTF-8'); ?>; height: <?php echo htmlspecialchars($params->get('map_height', '400px'), ENT_QUOTES, 'UTF-8'); ?>;">
             <div class="map-loading-placeholder"><?php echo Text::_('MOD_MYCOMPANYMAP_MAP_LOADING'); ?></div>
         </div>
     </div>
 
-    <?php if (!empty($companies)) : ?>
+    <template data-map-balloon>
+        <section class="mycompanymap-balloon" aria-label="<?php echo htmlspecialchars(Text::_('MOD_MYCOMPANYMAP_BALLOON_LABEL'), ENT_QUOTES, 'UTF-8'); ?>">
+            <button type="button" class="mycompanymap-balloon__close" data-balloon-close aria-label="<?php echo htmlspecialchars(Text::_('MOD_MYCOMPANYMAP_CLOSE'), ENT_QUOTES, 'UTF-8'); ?>">×</button>
+            <strong class="mycompanymap-balloon__title" data-balloon-title></strong>
+            <div class="mycompanymap-balloon__category" data-balloon-category></div>
+            <div class="mycompanymap-balloon__meta">
+                <span class="mycompanymap-balloon__rating" data-balloon-rating-wrap hidden><span aria-hidden="true">★★★★★</span> <b data-balloon-rating></b></span>
+                <span class="mycompanymap-balloon__hours" data-balloon-hours></span>
+            </div>
+            <div class="mycompanymap-balloon__address" data-balloon-address></div>
+            <a class="mycompanymap-balloon__phone" data-balloon-phone></a>
+            <a class="mycompanymap-balloon__website" data-balloon-website hidden></a>
+            <div class="mycompanymap-balloon__actions">
+                <a class="mycompanymap-balloon__action" data-balloon-directions target="_blank" rel="noopener noreferrer"><?php echo Text::_('MOD_MYCOMPANYMAP_GET_DIRECTIONS'); ?></a>
+                <a class="mycompanymap-balloon__action mycompanymap-balloon__action--primary" data-balloon-profile target="_blank" rel="noopener noreferrer"><?php echo Text::_('MOD_MYCOMPANYMAP_ABOUT_ORGANIZATION'); ?></a>
+            </div>
+        </section>
+    </template>
+
+    <?php if ($showCards && !empty($companies)) : ?>
         <div class="company-cards-container" id="<?php echo htmlspecialchars($cardsContainerId); ?>">
             <?php foreach ($companies as $company) : ?>
                 <?php
@@ -156,7 +176,7 @@ $filterId = $scriptOptions['filterId'];
                 </div>
             <?php endforeach; ?>
         </div>
-    <?php else : ?>
+    <?php elseif ($showCards) : ?>
         <p><?php echo Text::_('MOD_MYCOMPANYMAP_NO_COMPANIES'); ?></p>
     <?php endif; ?>
 

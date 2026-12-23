@@ -14,15 +14,30 @@ document.addEventListener('DOMContentLoaded', async function () {
     try {
     await ymaps3.ready;
 
-    const { YMap, YMapDefaultSchemeLayer, YMapDefaultFeaturesLayer, YMapFeatureDataSource, YMapLayer, YMapMarker } = ymaps3;
+    const { YMap, YMapDefaultSchemeLayer, YMapDefaultFeaturesLayer, YMapFeatureDataSource, YMapLayer, YMapMarker, YMapControls } = ymaps3;
     const mapContainer = document.getElementById(options.mapId);
     if (!mapContainer) continue;
 
+    const sanitizeMarkerImageUrl = (url) => {
+        const raw = String(url || '').trim();
+        if (!raw) return '';
+        try {
+            const parsed = new URL(raw, window.location.href);
+            if (['http:', 'https:'].includes(parsed.protocol)) {
+                return parsed.href;
+            }
+        } catch (error) {}
+        return '';
+    };
+    const markerImageUrl = options.markerSize === 'image' ? sanitizeMarkerImageUrl(options.markerImage) : '';
+    const useCustomImageMarker = !options.customMarker && Boolean(markerImageUrl);
+    const needDefaultUiTheme = (!options.customMarker && !useCustomImageMarker) || Boolean(options.showZoomControl);
+
     const packages = ['@yandex/ymaps3-clusterer@0.0.13'];
-    if (!options.customMarker) packages.push('@yandex/ymaps3-default-ui-theme@0.0.25');
+    if (needDefaultUiTheme) packages.push('@yandex/ymaps3-default-ui-theme@0.0.25');
     ymaps3.import.registerCdn('https://cdn.jsdelivr.net/npm/{package}', packages);
-    const [{ YMapDefaultMarker }, { YMapClusterer, clusterByGrid }] = await Promise.all([
-        options.customMarker ? Promise.resolve({}) : ymaps3.import('@yandex/ymaps3-default-ui-theme'),
+    const [{ YMapDefaultMarker, YMapZoomControl }, { YMapClusterer, clusterByGrid }] = await Promise.all([
+        needDefaultUiTheme ? ymaps3.import('@yandex/ymaps3-default-ui-theme') : Promise.resolve({}),
         ymaps3.import('@yandex/ymaps3-clusterer')
     ]);
 
@@ -52,6 +67,8 @@ document.addEventListener('DOMContentLoaded', async function () {
             center: defaultCenter,
             zoom: defaultZoom
         },
+        behaviors: Array.isArray(options.behaviors) ? options.behaviors : ['drag', 'pinchZoom', 'dblClick'],
+        theme: options.mapTheme === 'dark' ? 'dark' : 'light',
         margin: [60, 60, 60, 60]
     };
     if (mapContainer.clientWidth > 0 && mapContainer.clientHeight > 0) {
@@ -74,6 +91,9 @@ document.addEventListener('DOMContentLoaded', async function () {
     map.addChild(new YMapDefaultSchemeLayer({}));
     if (options.showDefaultFeatures !== false) {
         map.addChild(new YMapDefaultFeaturesLayer({}));
+    }
+    if (options.showZoomControl && YMapZoomControl && YMapControls) {
+        map.addChild(new YMapControls({ position: 'right' }).addChild(new YMapZoomControl({})));
     }
     // Keep company pins on their own source so they remain visible when Yandex POIs are hidden.
     const markerSource = 'mycompanymap-source-' + moduleId;
@@ -99,16 +119,47 @@ document.addEventListener('DOMContentLoaded', async function () {
         const setText = (selector, value) => {
             const el = balloonDiv.querySelector(selector);
             if (!el) return;
-            el.textContent = value || '';
-            el.hidden = !value;
+            const text = value === null || value === undefined ? '' : String(value).trim();
+            el.textContent = text;
+            el.hidden = text === '';
+        };
+        const setLink = (selector, value, fallbackUrl = '') => {
+            const link = balloonDiv.querySelector(selector);
+            if (!link) return;
+            const url = String(value || fallbackUrl || '').trim();
+            let safeUrl = '';
+            try {
+                const parsed = new URL(url, window.location.href);
+                if (['http:', 'https:'].includes(parsed.protocol)) safeUrl = parsed.href;
+            } catch (error) {}
+            link.hidden = !safeUrl;
+            if (safeUrl) {
+                link.href = safeUrl;
+                link.rel = 'noopener noreferrer';
+                link.target = '_blank';
+                if (value) link.textContent = String(value).trim();
+            } else {
+                link.removeAttribute('href');
+            }
         };
         setText('[data-balloon-title]', companyData.name);
+        setText('[data-balloon-category]', companyData.company_category);
         setText('[data-balloon-address]', companyData.company_address);
+        setText('[data-balloon-hours]', companyData.company_working_hours);
+        const rating = Number(companyData.company_rating);
+        setText('[data-balloon-rating]', Number.isFinite(rating) && rating > 0 ? rating.toFixed(1).replace('.', ',') : '');
+        const ratingContainer = balloonDiv.querySelector('[data-balloon-rating-wrap]');
+        if (ratingContainer) ratingContainer.hidden = !(Number.isFinite(rating) && rating > 0);
         setText('[data-balloon-phone]', companyData.company_phone);
         const phone = balloonDiv.querySelector('[data-balloon-phone]');
         if (phone && phone.tagName === 'A' && companyData.company_phone) {
             phone.href = 'tel:' + companyData.company_phone.replace(/[^0-9+]/g, '');
         }
+        setLink('[data-balloon-website]', companyData.company_website);
+        const coordinates = companyData.coords;
+        const directions = `https://yandex.ru/maps/?rtext=~${coordinates[1]},${coordinates[0]}&rtt=auto`;
+        setLink('[data-balloon-directions]', '', companyData.company_directions_url || directions);
+        setLink('[data-balloon-profile]', '', companyData.company_profile_url);
         const close = balloonDiv.querySelector('[data-balloon-close]');
         if (close) {
             close.title = options.messages?.close || 'Close';
@@ -127,7 +178,12 @@ document.addEventListener('DOMContentLoaded', async function () {
         currentBalloon = balloonMarker;
     }
 
-    // --- Функция для создания маркера с цветом из options ---
+    // --- Функция для создания маркера с настройками внешнего вида из options ---
+    const allowedMarkerSizes = ['normal', 'small', 'micro'];
+    const markerSize = allowedMarkerSizes.includes(options.markerSize) ? options.markerSize : 'normal';
+    const markerTitleMode = ['always', 'hover', 'none'].includes(options.markerTitleMode) ? options.markerTitleMode : 'always';
+    const markerImageSize = Math.max(16, Math.min(128, Number(options.markerImageSize) || 40));
+
     const createMarkerElement = (feature) => {
         if (options.customMarker) {
             const pin = document.createElement('button');
@@ -147,10 +203,37 @@ document.addEventListener('DOMContentLoaded', async function () {
             pin.addEventListener('click', () => showBalloon(feature.properties));
             return new YMapMarker({ coordinates: feature.geometry.coordinates, source: markerSource }, pin);
         }
-        return new YMapDefaultMarker({
+        if (useCustomImageMarker) {
+            const pin = document.createElement('button');
+            pin.type = 'button';
+            pin.className = 'mycompanymap-image-marker';
+            if (markerTitleMode === 'hover') {
+                pin.classList.add('mycompanymap-image-marker--hint-hover');
+            }
+            if (options.mapTheme === 'dark') {
+                pin.classList.add('mycompanymap-image-marker--dark');
+            }
+            pin.setAttribute('aria-label', feature.properties.name || 'Метка на карте');
+            const img = document.createElement('img');
+            img.className = 'mycompanymap-image-marker__img';
+            img.src = markerImageUrl;
+            img.alt = '';
+            img.decoding = 'async';
+            img.style.width = markerImageSize + 'px';
+            pin.append(img);
+            if (markerTitleMode !== 'none' && feature.properties.name) {
+                const label = document.createElement('span');
+                label.className = 'mycompanymap-image-marker__label';
+                label.textContent = feature.properties.name;
+                pin.append(label);
+            }
+            pin.addEventListener('click', () => showBalloon(feature.properties));
+            return new YMapMarker({ coordinates: feature.geometry.coordinates, source: markerSource }, pin);
+        }
+        const markerProps = {
             coordinates: feature.geometry.coordinates,
             source: markerSource,
-            title: feature.properties.name || '',
+            size: markerSize,
             draggable: false,
             // The v3 default marker accepts named presets or a day/night color object.
             // Passing a hex string directly throws and aborts cluster rendering.
@@ -159,7 +242,12 @@ document.addEventListener('DOMContentLoaded', async function () {
                 night: options.icon_color || '#4DA6FF'
             },
             onClick: () => showBalloon(feature.properties)
-        });
+        };
+        if (markerTitleMode !== 'none' && feature.properties.name) {
+            markerProps.title = feature.properties.name;
+            markerProps.staticHint = markerTitleMode === 'always';
+        }
+        return new YMapDefaultMarker(markerProps);
     };
 
     // --- Кластер с зумом при клике ---
@@ -278,6 +366,9 @@ document.addEventListener('DOMContentLoaded', async function () {
     if (allCoords.length > 0 && !location.hash) {
         setTimeout(() => {
             applyBounds(map, allCoords);
+            if (options.autoOpenBalloon && allFeatures.length === 1) {
+                showBalloon(allFeatures[0].properties);
+            }
         }, 100);
     }
 

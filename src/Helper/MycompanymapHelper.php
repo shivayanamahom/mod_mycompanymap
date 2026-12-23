@@ -13,6 +13,7 @@ namespace Joomla\Module\Mycompanymap\Site\Helper;
 
 use Joomla\CMS\Factory;
 use Joomla\CMS\Language\Text;
+use Joomla\CMS\Uri\Uri;
 use Joomla\Registry\Registry;
 
 /**
@@ -125,14 +126,38 @@ class MycompanymapHelper
         $defaultZoom = (int) $params->get('map_default_zoom', 10);
 
         // Icon color mapping
-        $iconStyle = $params->get('icon_style', 'islands#blueIcon');
+        $iconStyle = (string) $params->get('icon_style', 'islands#blueIcon');
         $iconColors = [
             'islands#blueIcon' => '#4DA6FF',
             'islands#redIcon' => '#FF4545',
             'islands#greenIcon' => '#42D65C',
             'islands#violetIcon' => '#BF80FF',
-            'islands#darkOrangeIcon' => '#FF8C1A'
+            'islands#darkOrangeIcon' => '#FF8C1A',
         ];
+        $iconColor = $iconColors[$iconStyle] ?? '#4DA6FF';
+        if ($iconStyle === 'custom') {
+            $customColor = trim((string) $params->get('icon_custom_color', ''));
+            if (preg_match('/^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/', $customColor)) {
+                $iconColor = $customColor;
+            }
+        }
+
+        // Marker size, custom image, and title visibility
+        $markerSize = (string) $params->get('marker_size', 'normal');
+        if (!in_array($markerSize, ['normal', 'small', 'micro', 'image'], true)) {
+            $markerSize = 'normal';
+        }
+
+        $markerImage = $markerSize === 'image'
+            ? $this->resolveMarkerImageUrl((string) $params->get('marker_image', ''))
+            : '';
+
+        $markerImageSize = max(16, min(128, (int) $params->get('marker_image_size', 40)));
+
+        $markerTitleMode = (string) $params->get('marker_title_mode', 'always');
+        if (!in_array($markerTitleMode, ['always', 'hover', 'none'], true)) {
+            $markerTitleMode = 'always';
+        }
 
         return [
             'mapId' => 'mycompanymap-map-' . $moduleId,
@@ -141,10 +166,59 @@ class MycompanymapHelper
             'defaultCenter' => $defaultCenter,
             'defaultZoom' => $defaultZoom,
             'showDefaultFeatures' => (bool) $params->get('show_default_features', 1),
+            'showZoomControl' => (bool) $params->get('show_zoom_control', 1),
+            'autoOpenBalloon' => (bool) $params->get('auto_open_balloon', 0),
+            'showCards' => (bool) $params->get('show_cards', 1),
+            'mapTheme' => $params->get('map_theme', 'light') === 'dark' ? 'dark' : 'light',
+            'behaviors' => array_values(array_filter([
+                $params->get('enable_drag', 1) ? 'drag' : null,
+                $params->get('enable_scroll_zoom', 0) ? 'scrollZoom' : null,
+                $params->get('enable_pinch_zoom', 1) ? 'pinchZoom' : null,
+                'dblClick',
+            ])),
             'companies' => $companies,
             'lang' => Factory::getLanguage()->getTag() === 'ru-RU' ? 'ru_RU' : 'en_US',
-            'icon_color' => $iconColors[$iconStyle] ?? '#4DA6FF',
+            'icon_color' => $iconColor,
+            'markerSize' => $markerSize,
+            'markerImage' => $markerImage,
+            'markerImageSize' => $markerImageSize,
+            'markerTitleMode' => $markerTitleMode,
             'messages' => ['loadError' => Text::_('MOD_MYCOMPANYMAP_MAP_ERROR'), 'close' => Text::_('MOD_MYCOMPANYMAP_CLOSE')],
         ];
+    }
+
+    /**
+     * Resolve and sanitize a Joomla media field value into a safe image URL.
+     *
+     * @param   string  $raw  Raw media field value.
+     *
+     * @return  string  Safe URL or empty string.
+     *
+     * @since   2.1.0
+     */
+    private function resolveMarkerImageUrl(string $raw): string
+    {
+        $raw = trim($raw);
+        if ($raw === '') {
+            return '';
+        }
+
+        // Joomla 4/5/6 MediaField appends "#joomlaImage://local-..." metadata.
+        $path = trim(explode('#', $raw, 2)[0]);
+        if ($path === '' || str_starts_with($path, '//')) {
+            return '';
+        }
+
+        if (preg_match('#^https?://#i', $path)) {
+            return filter_var($path, FILTER_VALIDATE_URL) ? $path : '';
+        }
+
+        if (preg_match('#^[a-z][a-z0-9+.-]*:#i', $path) || str_contains($path, '..')) {
+            return '';
+        }
+
+        $base = class_exists(Uri::class) ? rtrim(Uri::root(true), '/') : '';
+
+        return $base . '/' . ltrim($path, '/');
     }
 }

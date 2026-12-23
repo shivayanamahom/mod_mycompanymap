@@ -138,3 +138,6 @@
 .mycompanymap-image-marker--hint-hover .mycompanymap-image-marker__label { opacity: 0; visibility: hidden; transition: opacity .15s ease; }
 .mycompanymap-image-marker--hint-hover:hover .mycompanymap-image-marker__label,
 .mycompanymap-image-marker--hint-hover:focus-visible .mycompanymap-image-marker__label { opacity: 1; visibility: visible; }
+
+/* Cluster marker styles */
+.mycompanymap-cluster { display: flex; align-items: center; justify-content: center; width: var(--mycompanymap-cluster-size, 40px); height: var(--mycompanymap-cluster-size, 40px); padding: 0; border: 2px solid rgb(255 255 255 / 85%); border-radius: 50%; background: var(--mycompanymap-cluster-bg, #0077ff); color: #fff; font-size: 14px; font-weight: 700; line-height: 1; cursor: pointer; box-shadow: 0 2px 6px rgb(16 34 70 / 28%); transform: translate(-50%, -50%); pointer-events: auto; }

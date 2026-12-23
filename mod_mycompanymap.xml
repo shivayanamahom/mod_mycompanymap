@@ -7,7 +7,7 @@
     <license>GNU General Public License version 2 or later</license>
     <authorEmail>info@hyper-web.ru</authorEmail>
     <authorUrl>https://dmsite.ru/</authorUrl>
-    <version>2.1.2</version>
+    <version>2.1.3</version>
     <description>MOD_MYCOMPANYMAP_XML_DESCRIPTION</description>
 
     <updateservers>
@@ -194,6 +194,66 @@
                     <option value="0">JNO</option>
                     <option value="1">JYES</option>
                 </field>
+
+                <field
+                    name="enable_clustering"
+                    type="radio"
+                    layout="joomla.form.field.radio.switcher"
+                    label="MOD_MYCOMPANYMAP_ENABLE_CLUSTERING_LABEL"
+                    description="MOD_MYCOMPANYMAP_ENABLE_CLUSTERING_DESC"
+                    default="1"
+                    filter="integer"
+                >
+                    <option value="0">JNO</option>
+                    <option value="1">JYES</option>
+                </field>
+
+                <field
+                    name="cluster_grid_size"
+                    type="number"
+                    label="MOD_MYCOMPANYMAP_CLUSTER_GRID_SIZE_LABEL"
+                    description="MOD_MYCOMPANYMAP_CLUSTER_GRID_SIZE_DESC"
+                    default="100"
+                    min="20"
+                    max="300"
+                    step="10"
+                    filter="integer"
+                    showon="enable_clustering:1"
+                />
+
+                <field
+                    name="cluster_color_mode"
+                    type="list"
+                    label="MOD_MYCOMPANYMAP_CLUSTER_COLOR_MODE_LABEL"
+                    description="MOD_MYCOMPANYMAP_CLUSTER_COLOR_MODE_DESC"
+                    default="match"
+                    showon="enable_clustering:1"
+                >
+                    <option value="match">MOD_MYCOMPANYMAP_CLUSTER_COLOR_MATCH</option>
+                    <option value="custom">MOD_MYCOMPANYMAP_CLUSTER_COLOR_CUSTOM</option>
+                </field>
+
+                <field
+                    name="cluster_color"
+                    type="color"
+                    label="MOD_MYCOMPANYMAP_CLUSTER_COLOR_LABEL"
+                    description="MOD_MYCOMPANYMAP_CLUSTER_COLOR_DESC"
+                    default="#0077FF"
+                    showon="enable_clustering:1[AND]cluster_color_mode:custom"
+                />
+
+                <field
+                    name="cluster_size"
+                    type="number"
+                    label="MOD_MYCOMPANYMAP_CLUSTER_SIZE_LABEL"
+                    description="MOD_MYCOMPANYMAP_CLUSTER_SIZE_DESC"
+                    default="40"
+                    min="24"
+                    max="80"
+                    step="2"
+                    filter="integer"
+                    showon="enable_clustering:1"
+                />
             </fieldset>
 
             <fieldset name="advanced" label="JGLOBAL_FIELDSET_ADVANCED">

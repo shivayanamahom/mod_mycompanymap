@@ -32,13 +32,17 @@ document.addEventListener('DOMContentLoaded', async function () {
     const markerImageUrl = options.markerSize === 'image' ? sanitizeMarkerImageUrl(options.markerImage) : '';
     const useCustomImageMarker = !options.customMarker && Boolean(markerImageUrl);
     const needDefaultUiTheme = !options.customMarker && !useCustomImageMarker;
+    const enableClustering = options.enableClustering !== false;
 
-    const packages = ['@yandex/ymaps3-clusterer@0.0.13'];
+    const packages = [];
+    if (enableClustering) packages.push('@yandex/ymaps3-clusterer@0.0.13');
     if (needDefaultUiTheme) packages.push('@yandex/ymaps3-default-ui-theme@0.0.25');
-    ymaps3.import.registerCdn('https://cdn.jsdelivr.net/npm/{package}', packages);
+    if (packages.length > 0) {
+        ymaps3.import.registerCdn('https://cdn.jsdelivr.net/npm/{package}', packages);
+    }
     const [{ YMapDefaultMarker }, { YMapClusterer, clusterByGrid }] = await Promise.all([
         needDefaultUiTheme ? ymaps3.import('@yandex/ymaps3-default-ui-theme') : Promise.resolve({}),
-        ymaps3.import('@yandex/ymaps3-clusterer')
+        enableClustering ? ymaps3.import('@yandex/ymaps3-clusterer') : Promise.resolve({})
     ]);
 
     const allCoords = [];
@@ -221,17 +225,18 @@ document.addEventListener('DOMContentLoaded', async function () {
     };
 
     // --- Кластер с зумом при клике ---
+    const clusterGridSize = Math.max(20, Math.min(300, Number(options.clusterGridSize) || 100));
+    const clusterSizePx = Math.max(24, Math.min(80, Number(options.clusterSize) || 40));
+    const clusterColor = options.clusterColor || options.icon_color || '#0077FF';
+
     const createClusterElement = (coordinates, features) => {
-        const clusterSize = features.length;
-        const clusterDiv = document.createElement('div');
-        clusterDiv.style.cssText = `
-            background: rgba(0, 119, 255, 0.8); color: white;
-            width: 40px; height: 40px; border-radius: 50%;
-            display: flex; justify-content: center; align-items: center;
-            font-size: 14px; font-weight: bold; cursor: pointer;
-            box-shadow: 0 2px 5px rgba(0,0,0,0.3);
-        `;
-        clusterDiv.textContent = clusterSize;
+        const clusterCount = features.length;
+        const clusterDiv = document.createElement('button');
+        clusterDiv.type = 'button';
+        clusterDiv.className = 'mycompanymap-cluster';
+        clusterDiv.style.setProperty('--mycompanymap-cluster-bg', clusterColor);
+        clusterDiv.style.setProperty('--mycompanymap-cluster-size', clusterSizePx + 'px');
+        clusterDiv.textContent = String(clusterCount);
 
         const clusterMarker = new YMapMarker({ coordinates: coordinates, source: markerSource, zIndex: 1500 }, clusterDiv);
 
@@ -259,14 +264,35 @@ document.addEventListener('DOMContentLoaded', async function () {
         return clusterMarker;
     };
 
-    const clusterer = new YMapClusterer({
-        features: allFeatures,
-        method: clusterByGrid({ gridSize: 100 }),
-        marker: createMarkerElement,
-        cluster: createClusterElement
-    });
+    let clusterer = null;
+    let plainMarkers = [];
 
-    map.addChild(clusterer);
+    const renderFeatures = (featuresList) => {
+        if (enableClustering && clusterer) {
+            clusterer.update({ features: featuresList });
+            return;
+        }
+        plainMarkers.forEach(marker => {
+            try { map.removeChild(marker); } catch (e) {}
+        });
+        plainMarkers = featuresList.map(feature => {
+            const marker = createMarkerElement(feature);
+            map.addChild(marker);
+            return marker;
+        });
+    };
+
+    if (enableClustering) {
+        clusterer = new YMapClusterer({
+            features: allFeatures,
+            method: clusterByGrid({ gridSize: clusterGridSize }),
+            marker: createMarkerElement,
+            cluster: createClusterElement
+        });
+        map.addChild(clusterer);
+    } else {
+        renderFeatures(allFeatures);
+    }
 
     root.addEventListener('click', function (e) {
         const button = e.target.closest('.center-on-map-btn');
@@ -348,7 +374,7 @@ document.addEventListener('DOMContentLoaded', async function () {
             ? allFeatures
             : allFeatures.filter(feature => feature.properties.company_city === city);
 
-        clusterer.update({ features: filteredFeatures });
+        renderFeatures(filteredFeatures);
         return filteredFeatures.map(f => f.geometry.coordinates);
     }
 

@@ -164,6 +164,19 @@ class MycompanymapHelper
             $showCityFilter = 'auto';
         }
 
+        // Clustering settings
+        $enableClustering = (bool) $params->get('enable_clustering', 1);
+        $clusterGridSize = max(20, min(300, (int) $params->get('cluster_grid_size', 100)));
+        $clusterSize = max(24, min(80, (int) $params->get('cluster_size', 40)));
+        $clusterColorMode = (string) $params->get('cluster_color_mode', 'match');
+        $clusterColor = $iconColor;
+        if ($clusterColorMode === 'custom') {
+            $customClusterColor = trim((string) $params->get('cluster_color', ''));
+            $clusterColor = preg_match('/^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/', $customClusterColor)
+                ? $customClusterColor
+                : '#0077FF';
+        }
+
         return [
             'mapId' => 'mycompanymap-map-' . $moduleId,
             'filterId' => 'mycompanymap-filter-' . $moduleId,
@@ -173,6 +186,10 @@ class MycompanymapHelper
             'showDefaultFeatures' => (bool) $params->get('show_default_features', 1),
             'showCityFilter' => $showCityFilter,
             'showCards' => (bool) $params->get('show_cards', 1),
+            'enableClustering' => $enableClustering,
+            'clusterGridSize' => $clusterGridSize,
+            'clusterSize' => $clusterSize,
+            'clusterColor' => $clusterColor,
             'companies' => $companies,
             'lang' => Factory::getLanguage()->getTag() === 'ru-RU' ? 'ru_RU' : 'en_US',
             'icon_color' => $iconColor,

@@ -54,6 +54,8 @@ namespace {
         'marker_image' => 'images/icons/pin.svg#joomlaImage://local-images/icons/pin.svg?width=48&height=48',
         'marker_image_size' => 256,
         'marker_title_mode' => 'none',
+        'show_city_filter' => 'none',
+        'show_cards' => 0,
     ]), 42);
     $unsafeImageOpts = $helper->getScriptOptions($items, new \Joomla\Registry\Registry([
         'marker_size' => 'image',
@@ -74,6 +76,8 @@ namespace {
         $defaultOpts['icon_color'] === '#4DA6FF',
         $defaultOpts['markerTitleMode'] === 'always',
         $defaultOpts['markerImage'] === '',
+        $defaultOpts['showCityFilter'] === 'auto',
+        $defaultOpts['showCards'] === true,
         $customColorOpts['markerSize'] === 'small',
         $customColorOpts['icon_color'] === '#12ab34',
         $customColorOpts['markerTitleMode'] === 'hover',
@@ -84,6 +88,8 @@ namespace {
         $imageOpts['markerImage'] === '/sub/images/icons/pin.svg',
         $imageOpts['markerImageSize'] === 128,
         $imageOpts['markerTitleMode'] === 'none',
+        $imageOpts['showCityFilter'] === 'none',
+        $imageOpts['showCards'] === false,
         $unsafeImageOpts['markerImage'] === '',
         $unsafeImageOpts['markerImageSize'] === 16,
         $traversalImageOpts['markerImage'] === '',

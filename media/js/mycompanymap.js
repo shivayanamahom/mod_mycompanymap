@@ -95,6 +95,19 @@ document.addEventListener('DOMContentLoaded', async function () {
     map.addChild(new YMapFeatureDataSource({ id: markerSource }));
     map.addChild(new YMapLayer({ source: markerSource, type: 'markers', zIndex: 1800 }));
 
+    const allowedMarkerSizes = ['normal', 'small', 'micro'];
+    const markerSize = allowedMarkerSizes.includes(options.markerSize) ? options.markerSize : 'normal';
+    const markerTitleMode = ['always', 'hover', 'none'].includes(options.markerTitleMode) ? options.markerTitleMode : 'always';
+    const markerImageSize = Math.max(16, Math.min(128, Number(options.markerImageSize) || 40));
+
+    const getBalloonOffsetPx = () => {
+        if (options.customMarker) return 36;
+        if (useCustomImageMarker) return markerImageSize + 12;
+        if (markerSize === 'normal') return 66;
+        if (markerSize === 'micro') return 18;
+        return 24;
+    };
+
     function showBalloon(companyData) {
         if (currentBalloon) {
             try { map.removeChild(currentBalloon); } catch (e) { }
@@ -108,6 +121,7 @@ document.addEventListener('DOMContentLoaded', async function () {
         const balloonContent = balloonTemplate?.content.firstElementChild;
         const balloonDiv = balloonContent?.cloneNode(true) || document.createElement('div');
         balloonDiv.classList.add('mycompanymap-balloon');
+        balloonDiv.style.setProperty('--mycompanymap-balloon-offset', getBalloonOffsetPx() + 'px');
         if (!balloonContent) {
             balloonDiv.innerHTML = '<strong data-balloon-title></strong><div data-balloon-address></div><a data-balloon-phone></a><button type="button" data-balloon-close>×</button>';
         }
@@ -143,11 +157,6 @@ document.addEventListener('DOMContentLoaded', async function () {
     }
 
     // --- Функция для создания маркера с настройками внешнего вида из options ---
-    const allowedMarkerSizes = ['normal', 'small', 'micro'];
-    const markerSize = allowedMarkerSizes.includes(options.markerSize) ? options.markerSize : 'normal';
-    const markerTitleMode = ['always', 'hover', 'none'].includes(options.markerTitleMode) ? options.markerTitleMode : 'always';
-    const markerImageSize = Math.max(16, Math.min(128, Number(options.markerImageSize) || 40));
-
     const createMarkerElement = (feature) => {
         if (options.customMarker) {
             const pin = document.createElement('button');

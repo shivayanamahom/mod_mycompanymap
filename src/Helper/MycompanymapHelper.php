@@ -159,6 +159,11 @@ class MycompanymapHelper
             $markerTitleMode = 'always';
         }
 
+        $showCityFilter = (string) $params->get('show_city_filter', 'auto');
+        if (!in_array($showCityFilter, ['auto', 'always', 'none'], true)) {
+            $showCityFilter = 'auto';
+        }
+
         return [
             'mapId' => 'mycompanymap-map-' . $moduleId,
             'filterId' => 'mycompanymap-filter-' . $moduleId,
@@ -166,6 +171,8 @@ class MycompanymapHelper
             'defaultCenter' => $defaultCenter,
             'defaultZoom' => $defaultZoom,
             'showDefaultFeatures' => (bool) $params->get('show_default_features', 1),
+            'showCityFilter' => $showCityFilter,
+            'showCards' => (bool) $params->get('show_cards', 1),
             'companies' => $companies,
             'lang' => Factory::getLanguage()->getTag() === 'ru-RU' ? 'ru_RU' : 'en_US',
             'icon_color' => $iconColor,

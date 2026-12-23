@@ -40,7 +40,7 @@ $assetVersion = static function (string $relativePath): string {
     $path = JPATH_ROOT . '/media/mod_mycompanymap/' . $relativePath;
     $hash = is_readable($path) ? hash_file('sha256', $path) : false;
 
-    return $hash ? substr($hash, 0, 12) : '2.1.1';
+    return $hash ? substr($hash, 0, 12) : '2.1.2';
 };
 
 // Register and use module CSS
@@ -84,11 +84,15 @@ $wa->addInlineScript(
 $mapContainerId = $scriptOptions['mapId'];
 $cardsContainerId = $scriptOptions['cardsContainerId'];
 $filterId = $scriptOptions['filterId'];
+$cityFilterMode = $scriptOptions['showCityFilter'] ?? 'auto';
+$showCityFilter = ($cityFilterMode === 'always' && !empty($uniqueCities))
+    || ($cityFilterMode === 'auto' && count($uniqueCities) > 1);
+$showCards = (bool) ($scriptOptions['showCards'] ?? true);
 ?>
 
 <div class="my-company-map-module" id="mod-mycompanymap-<?php echo $moduleId; ?>">
 
-    <?php if (!empty($uniqueCities)) : ?>
+    <?php if ($showCityFilter) : ?>
         <div class="city-filter-container">
             <label for="<?php echo $filterId; ?>"><?php echo Text::_('MOD_MYCOMPANYMAP_FILTER_BY_CITY_LABEL'); ?></label>
             <select id="<?php echo $filterId; ?>">
@@ -109,7 +113,7 @@ $filterId = $scriptOptions['filterId'];
         </div>
     </div>
 
-    <?php if (!empty($companies)) : ?>
+    <?php if ($showCards && !empty($companies)) : ?>
         <div class="company-cards-container" id="<?php echo htmlspecialchars($cardsContainerId); ?>">
             <?php foreach ($companies as $company) : ?>
                 <?php
@@ -157,7 +161,7 @@ $filterId = $scriptOptions['filterId'];
                 </div>
             <?php endforeach; ?>
         </div>
-    <?php else : ?>
+    <?php elseif ($showCards) : ?>
         <p><?php echo Text::_('MOD_MYCOMPANYMAP_NO_COMPANIES'); ?></p>
     <?php endif; ?>
 

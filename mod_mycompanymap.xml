@@ -7,7 +7,7 @@
     <license>GNU General Public License version 2 or later</license>
     <authorEmail>info@hyper-web.ru</authorEmail>
     <authorUrl>https://dmsite.ru/</authorUrl>
-    <version>2.1.1</version>
+    <version>2.1.2</version>
     <description>MOD_MYCOMPANYMAP_XML_DESCRIPTION</description>
 
     <updateservers>
@@ -166,8 +166,33 @@
                     default="1"
                     filter="integer"
                 >
-                    <option value="1">JYES</option>
                     <option value="0">JNO</option>
+                    <option value="1">JYES</option>
+                </field>
+
+                <field
+                    name="show_city_filter"
+                    type="list"
+                    label="MOD_MYCOMPANYMAP_SHOW_CITY_FILTER_LABEL"
+                    description="MOD_MYCOMPANYMAP_SHOW_CITY_FILTER_DESC"
+                    default="auto"
+                >
+                    <option value="auto">MOD_MYCOMPANYMAP_CITY_FILTER_AUTO</option>
+                    <option value="always">MOD_MYCOMPANYMAP_CITY_FILTER_ALWAYS</option>
+                    <option value="none">MOD_MYCOMPANYMAP_CITY_FILTER_NONE</option>
+                </field>
+
+                <field
+                    name="show_cards"
+                    type="radio"
+                    layout="joomla.form.field.radio.switcher"
+                    label="MOD_MYCOMPANYMAP_SHOW_CARDS_LABEL"
+                    description="MOD_MYCOMPANYMAP_SHOW_CARDS_DESC"
+                    default="1"
+                    filter="integer"
+                >
+                    <option value="0">JNO</option>
+                    <option value="1">JYES</option>
                 </field>
             </fieldset>
 
@@ -217,7 +242,6 @@
                             name="company_city"
                             type="text"
                             label="MOD_MYCOMPANYMAP_FIELD_CITY_LABEL"
-                            required="true"
                             size="20"
                             hint="MOD_MYCOMPANYMAP_FIELD_CITY_HINT"
                         />

@@ -184,6 +184,7 @@ document.addEventListener('DOMContentLoaded', async function () {
             const pin = document.createElement('button');
             pin.type = 'button';
             pin.className = 'mycompanymap-image-marker';
+            pin.style.setProperty('--mycompanymap-marker-size', markerImageSize + 'px');
             if (markerTitleMode === 'hover') {
                 pin.classList.add('mycompanymap-image-marker--hint-hover');
             }
@@ -194,6 +195,7 @@ document.addEventListener('DOMContentLoaded', async function () {
             img.alt = '';
             img.decoding = 'async';
             img.style.width = markerImageSize + 'px';
+            img.style.maxWidth = 'none';
             pin.append(img);
             if (markerTitleMode !== 'none' && feature.properties.name) {
                 const label = document.createElement('span');

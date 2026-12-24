@@ -63,12 +63,53 @@ document.addEventListener('DOMContentLoaded', async function () {
         }
     });
 
+    const viewportMode = options.viewportMode === 'fixed' ? 'fixed' : 'auto';
     let defaultCenter = options.defaultCenter || [37.618423, 55.751244];
-    let defaultZoom = options.defaultZoom || 10;
+    let defaultZoom = Math.max(1, Math.min(19, Number(options.defaultZoom) || 10));
+
+    function getBounds(coordinates) {
+        if (!coordinates || coordinates.length === 0) return null;
+        let minLat = Infinity, minLng = Infinity;
+        let maxLat = -Infinity, maxLng = -Infinity;
+        for (const coords of coordinates) {
+            if (!Array.isArray(coords) || coords.length !== 2 || typeof coords[0] !== 'number' || typeof coords[1] !== 'number' || !isFinite(coords[0]) || !isFinite(coords[1])) {
+                continue;
+            }
+            const lng = coords[0];
+            const lat = coords[1];
+            if (lat < minLat) minLat = lat;
+            if (lat > maxLat) maxLat = lat;
+            if (lng < minLng) minLng = lng;
+            if (lng > maxLng) maxLng = lng;
+        }
+        if (!isFinite(minLng) || !isFinite(minLat) || !isFinite(maxLng) || !isFinite(maxLat)) {
+            return null;
+        }
+        const epsilon = 1e-6;
+        if (Math.abs(maxLng - minLng) < epsilon && Math.abs(maxLat - minLat) < epsilon) {
+            maxLng += epsilon;
+            maxLat += epsilon;
+            minLng -= epsilon;
+            minLat -= epsilon;
+        }
+        return [ [minLng, minLat], [maxLng, maxLat] ];
+    }
+
+    function getCoordsCenter(coordinates) {
+        if (!coordinates || coordinates.length === 0) return null;
+        if (coordinates.length === 1) return coordinates[0];
+        const bounds = getBounds(coordinates);
+        if (!bounds) return coordinates[0];
+        return [(bounds[0][0] + bounds[1][0]) / 2, (bounds[0][1] + bounds[1][1]) / 2];
+    }
+
+    const initialCenter = (options.hasDefaultCenter === false && allCoords.length > 0)
+        ? (getCoordsCenter(allCoords) || defaultCenter)
+        : defaultCenter;
 
     let mapOptions = {
         location: {
-            center: defaultCenter,
+            center: initialCenter,
             zoom: defaultZoom
         },
         margin: [60, 60, 60, 60]
@@ -119,7 +160,9 @@ document.addEventListener('DOMContentLoaded', async function () {
         }
         if (!companyData || !Array.isArray(companyData.coords) || companyData.coords.length !== 2) return;
 
-        map.update({ location: { center: companyData.coords, zoom: 15, duration: 300 } });
+        const currentZoom = Number.isFinite(map.zoom) ? map.zoom : 0;
+        const targetZoom = Math.max(currentZoom, 15);
+        map.update({ location: { center: companyData.coords, zoom: targetZoom, duration: 300 } });
 
         const balloonTemplate = root.querySelector('template[data-map-balloon]');
         const balloonContent = balloonTemplate?.content.firstElementChild;
@@ -317,51 +360,24 @@ document.addEventListener('DOMContentLoaded', async function () {
     window.addEventListener('hashchange', showHashTarget);
     showHashTarget();
 
-    function getBounds(coordinates) {
-        if (!coordinates || coordinates.length === 0) return null;
-        let minLat = Infinity, minLng = Infinity;
-        let maxLat = -Infinity, maxLng = -Infinity;
-        for (const coords of coordinates) {
-            if (!Array.isArray(coords) || coords.length !== 2 || typeof coords[0] !== 'number' || typeof coords[1] !== 'number' || !isFinite(coords[0]) || !isFinite(coords[1])) {
-                continue;
-            }
-            const lng = coords[0];
-            const lat = coords[1];
-            if (lat < minLat) minLat = lat;
-            if (lat > maxLat) maxLat = lat;
-            if (lng < minLng) minLng = lng;
-            if (lng > maxLng) maxLng = lng;
-        }
-        if (!isFinite(minLng) || !isFinite(minLat) || !isFinite(maxLng) || !isFinite(maxLat)) {
-            return null;
-        }
-        const epsilon = 1e-6;
-        if (Math.abs(maxLng - minLng) < epsilon && Math.abs(maxLat - minLat) < epsilon) {
-            maxLng += epsilon;
-            maxLat += epsilon;
-            minLng -= epsilon;
-            minLat -= epsilon;
-        }
-        return [ [minLng, minLat], [maxLng, maxLat] ];
-    }
-
     function applyBounds(map, coordsArr) {
         if (!coordsArr || coordsArr.length === 0) {
             return;
         }
         if (coordsArr.length === 1) {
-            map.update({ location: { center: coordsArr[0], zoom: 15, duration: 300 } });
+            const singleZoom = viewportMode === 'fixed' ? Math.max(defaultZoom, 15) : 15;
+            map.update({ location: { center: coordsArr[0], zoom: singleZoom, duration: 300 } });
         } else {
             const bounds = getBounds(coordsArr);
             if (bounds) {
                 map.update({ location: { bounds: bounds, duration: 500, easing: 'ease-in-out' } });
             } else {
-                map.update({ location: { center: coordsArr[0], zoom: 10, duration: 300 }});
+                map.update({ location: { center: coordsArr[0], zoom: defaultZoom, duration: 300 }});
             }
         }
     }
 
-    if (allCoords.length > 0 && !location.hash) {
+    if (viewportMode === 'auto' && allCoords.length > 0 && !location.hash) {
         setTimeout(() => {
             applyBounds(map, allCoords);
         }, 100);
@@ -392,7 +408,11 @@ document.addEventListener('DOMContentLoaded', async function () {
                 }
             });
             const visibleCoords = filterMapFeatures(city);
-            applyBounds(map, visibleCoords);
+            if ((!city || city === 'all') && viewportMode === 'fixed') {
+                map.update({ location: { center: initialCenter, zoom: defaultZoom, duration: 400, easing: 'ease-in-out' } });
+            } else {
+                applyBounds(map, visibleCoords);
+            }
         });
     }
 

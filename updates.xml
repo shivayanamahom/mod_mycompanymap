@@ -6,12 +6,12 @@
     <element>mod_mycompanymap</element>
     <type>module</type>
     <client>site</client>
-    <version>2.1.4</version>
-    <infourl title="My Company Map v2.1.4">https://github.com/shivayanamahom/mod_mycompanymap/releases/tag/v2.1.4</infourl>
+    <version>2.1.5</version>
+    <infourl title="My Company Map v2.1.5">https://github.com/shivayanamahom/mod_mycompanymap/releases/tag/v2.1.5</infourl>
     <downloads>
-      <downloadurl type="full" format="zip">https://github.com/shivayanamahom/mod_mycompanymap/releases/download/v2.1.4/mod_mycompanymap-2.1.4.zip</downloadurl>
+      <downloadurl type="full" format="zip">https://github.com/shivayanamahom/mod_mycompanymap/releases/download/v2.1.5/mod_mycompanymap-2.1.5.zip</downloadurl>
     </downloads>
-    <sha256>3a70b3a1c444b6075d895be3a6da6f2ca8b1092216a2f77e83893770041115c5</sha256>
+    <sha256>33ff77767c607fd47bd910bb2439a09b0cec8607b4bc73ae8ba0397d26fad8e9</sha256>
     <maintainer>Dharma Design</maintainer>
     <maintainerurl>https://github.com/shivayanamahom</maintainerurl>
     <targetplatform name="joomla" version="((5|6)\..*)" />

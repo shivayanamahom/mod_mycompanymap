@@ -116,14 +116,24 @@ class MycompanymapHelper
      */
     public function getScriptOptions(array $companies, Registry $params, int $moduleId): array
     {
-        // Map center and zoom
-        $center = $params->get('map_default_center', '55.751574, 37.573856');
-        $centerArr = array_map('trim', explode(',', $center));
-        $defaultCenter = (count($centerArr) === 2)
-            ? [floatval($centerArr[1]), floatval($centerArr[0])] // lng, lat for API 3.0
+        // Map viewport mode, center, and zoom
+        $viewportMode = (string) $params->get('map_viewport_mode', 'auto');
+        if (!in_array($viewportMode, ['auto', 'fixed'], true)) {
+            $viewportMode = 'auto';
+        }
+
+        $centerRaw = trim((string) $params->get('map_default_center', ''));
+        $centerArr = $centerRaw !== '' ? array_map('trim', explode(',', $centerRaw)) : [];
+        $hasDefaultCenter = count($centerArr) === 2
+            && is_numeric($centerArr[0])
+            && is_numeric($centerArr[1])
+            && (float) $centerArr[0] >= -90 && (float) $centerArr[0] <= 90
+            && (float) $centerArr[1] >= -180 && (float) $centerArr[1] <= 180;
+        $defaultCenter = $hasDefaultCenter
+            ? [(float) $centerArr[1], (float) $centerArr[0]] // lng, lat for API 3.0
             : [37.573856, 55.751574];
 
-        $defaultZoom = (int) $params->get('map_default_zoom', 10);
+        $defaultZoom = max(1, min(19, (int) $params->get('map_default_zoom', 10)));
 
         // Icon color mapping
         $iconStyle = (string) $params->get('icon_style', 'islands#blueIcon');
@@ -182,7 +192,9 @@ class MycompanymapHelper
             'filterId' => 'mycompanymap-filter-' . $moduleId,
             'cardsContainerId' => 'mycompanymap-cards-' . $moduleId,
             'defaultCenter' => $defaultCenter,
+            'hasDefaultCenter' => $hasDefaultCenter,
             'defaultZoom' => $defaultZoom,
+            'viewportMode' => $viewportMode,
             'showDefaultFeatures' => (bool) $params->get('show_default_features', 1),
             'showCityFilter' => $showCityFilter,
             'showCards' => (bool) $params->get('show_cards', 1),

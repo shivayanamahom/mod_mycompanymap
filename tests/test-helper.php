@@ -69,6 +69,7 @@ namespace {
         'map_viewport_mode' => 'fixed',
         'map_default_center' => '',
         'map_default_zoom' => 99,
+        'show_zoom_control' => 0,
     ]), 42);
     $unsafeImageOpts = $helper->getScriptOptions($items, new \Joomla\Registry\Registry([
         'marker_size' => 'image',
@@ -98,6 +99,7 @@ namespace {
         $defaultOpts['viewportMode'] === 'auto',
         $defaultOpts['hasDefaultCenter'] === false,
         $defaultOpts['defaultZoom'] === 10,
+        $defaultOpts['showZoomControl'] === true,
         $customColorOpts['markerSize'] === 'small',
         $customColorOpts['icon_color'] === '#12ab34',
         $customColorOpts['markerTitleMode'] === 'hover',
@@ -122,6 +124,7 @@ namespace {
         $imageOpts['viewportMode'] === 'fixed',
         $imageOpts['hasDefaultCenter'] === false,
         $imageOpts['defaultZoom'] === 19,
+        $imageOpts['showZoomControl'] === false,
         $unsafeImageOpts['markerImage'] === '',
         $unsafeImageOpts['markerImageSize'] === 16,
         $traversalImageOpts['markerImage'] === '',

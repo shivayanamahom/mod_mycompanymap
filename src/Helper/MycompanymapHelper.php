@@ -196,6 +196,7 @@ class MycompanymapHelper
             'defaultZoom' => $defaultZoom,
             'viewportMode' => $viewportMode,
             'showDefaultFeatures' => (bool) $params->get('show_default_features', 1),
+            'showZoomControl' => (bool) $params->get('show_zoom_control', 1),
             'showCityFilter' => $showCityFilter,
             'showCards' => (bool) $params->get('show_cards', 1),
             'enableClustering' => $enableClustering,

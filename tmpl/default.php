@@ -40,7 +40,7 @@ $assetVersion = static function (string $relativePath): string {
     $path = JPATH_ROOT . '/media/mod_mycompanymap/' . $relativePath;
     $hash = is_readable($path) ? hash_file('sha256', $path) : false;
 
-    return $hash ? substr($hash, 0, 12) : '2.1.5';
+    return $hash ? substr($hash, 0, 12) : '2.1.6';
 };
 
 // Register and use module CSS

@@ -14,7 +14,7 @@ document.addEventListener('DOMContentLoaded', async function () {
     try {
     await ymaps3.ready;
 
-    const { YMap, YMapDefaultSchemeLayer, YMapDefaultFeaturesLayer, YMapFeatureDataSource, YMapLayer, YMapMarker } = ymaps3;
+    const { YMap, YMapDefaultSchemeLayer, YMapDefaultFeaturesLayer, YMapFeatureDataSource, YMapLayer, YMapMarker, YMapControls } = ymaps3;
     const mapContainer = document.getElementById(options.mapId);
     if (!mapContainer) continue;
 
@@ -31,7 +31,8 @@ document.addEventListener('DOMContentLoaded', async function () {
     };
     const markerImageUrl = options.markerSize === 'image' ? sanitizeMarkerImageUrl(options.markerImage) : '';
     const useCustomImageMarker = !options.customMarker && Boolean(markerImageUrl);
-    const needDefaultUiTheme = !options.customMarker && !useCustomImageMarker;
+    const showZoomControl = options.showZoomControl !== false;
+    const needDefaultUiTheme = (!options.customMarker && !useCustomImageMarker) || showZoomControl;
     const enableClustering = options.enableClustering !== false;
 
     const packages = [];
@@ -40,7 +41,7 @@ document.addEventListener('DOMContentLoaded', async function () {
     if (packages.length > 0) {
         ymaps3.import.registerCdn('https://cdn.jsdelivr.net/npm/{package}', packages);
     }
-    const [{ YMapDefaultMarker }, { YMapClusterer, clusterByGrid }] = await Promise.all([
+    const [{ YMapDefaultMarker, YMapZoomControl }, { YMapClusterer, clusterByGrid }] = await Promise.all([
         needDefaultUiTheme ? ymaps3.import('@yandex/ymaps3-default-ui-theme') : Promise.resolve({}),
         enableClustering ? ymaps3.import('@yandex/ymaps3-clusterer') : Promise.resolve({})
     ]);
@@ -134,6 +135,9 @@ document.addEventListener('DOMContentLoaded', async function () {
     map.addChild(new YMapDefaultSchemeLayer({}));
     if (options.showDefaultFeatures !== false) {
         map.addChild(new YMapDefaultFeaturesLayer({}));
+    }
+    if (showZoomControl && YMapZoomControl && YMapControls) {
+        map.addChild(new YMapControls({ position: 'right' }).addChild(new YMapZoomControl({})));
     }
     // Keep company pins on their own source so they remain visible when Yandex POIs are hidden.
     const markerSource = 'mycompanymap-source-' + moduleId;
